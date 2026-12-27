@@ -16,6 +16,9 @@
   scripts/brain file "<path>"               what the index knows about one file
   scripts/brain status                      how many files, records and embedded chunks; last refresh; store check
   scripts/brain check                       run the standing questions (00_Brain/SYSTEM/EVALUATIONS/QUESTIONS.md): does the search find what it should
+  scripts/brain check --save                the same, and remember which questions were answered (.index/check_baseline.json)
+  scripts/brain check --gate                the same, and fail when a question that was answered at --save is now missed:
+                                            run --save before a change to the brain and --gate after it
 
 Runs from any folder. Changes none of your files (it leaves a time stamp of the last search in .index/). Standard library only; the heavy work is in tools/index/.
 The answer is the file on disk: open the path it returns and cite it. Search first, then read; do not grep the whole tree.
@@ -59,8 +62,23 @@ def status():
 
 def check(rest):
     """Run the standing questions (00_Brain/SYSTEM/EVALUATIONS/QUESTIONS.md) and report how many bring
-    their expected file back in the first five results. Writes nothing."""
+    their expected file back in the first five results. --save keeps the result as the baseline; --gate
+    compares with it and returns 1 when an answered question got lost."""
     import json
+    save, gate = "--save" in rest, "--gate" in rest
+    rest = [a for a in rest if a not in ("--save", "--gate")]
+    base_file = os.path.join(ROOT, ".index", "check_baseline.json")
+    if save and gate:
+        print("use --save before a change and --gate after it, not both at once")
+        return 2
+    before = []
+    if gate:
+        try:
+            with open(base_file, encoding="utf-8") as f:
+                before = json.load(f)["answered"]
+        except (OSError, ValueError, KeyError):
+            print("no baseline yet. Run: scripts/brain check --save")
+            return 2
     qfile = os.path.join(ROOT, "00_Brain", "SYSTEM", "EVALUATIONS", "QUESTIONS.md")
     try:
         lines = open(qfile, encoding="utf-8").read().splitlines()
@@ -75,7 +93,7 @@ def check(rest):
         if len(cells) < 2 or cells[0].lower() == "question":
             continue
         rows.append((cells[0], [x.strip() for x in cells[1].split("\x00") if x.strip()]))
-    hits = 0
+    hits, answered = 0, []
     for question, expected in rows:
         out = subprocess.run([sys.executable, Q, "--json", "--limit", "5", question] + rest, cwd=ROOT,
                              capture_output=True, text=True).stdout
@@ -85,9 +103,23 @@ def check(rest):
             paths = []
         place = next((i + 1 for i, path in enumerate(paths) if any(e.lower() in path.lower() for e in expected)), 0)
         hits += 1 if place else 0
+        if place:
+            answered.append(question)
         print("%s  %-52s %s" % ("ok  " if place else "MISS", question[:52],
                                 ("result %d" % place) if place else ("expected: " + " | ".join(expected))))
     print("\n%d of %d standing questions answered in the first five results." % (hits, len(rows)))
+    if save:
+        os.makedirs(os.path.dirname(base_file), exist_ok=True)
+        with open(base_file, "w", encoding="utf-8") as f:
+            json.dump({"answered": answered, "questions": len(rows)}, f, indent=2, ensure_ascii=False)
+        print("saved as the baseline")
+    if gate:
+        # a question that was removed counts as lost: the gate must not pass because the test got easier
+        lost = [q for q in before if q not in answered]
+        if lost:
+            print("GATE FAILED, lost since the baseline: " + "; ".join(lost))
+            return 1
+        print("gate passed: nothing that was answered got lost")
     return 0
 
 

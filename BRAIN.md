@@ -16,6 +16,9 @@ Read `AGENTS.md` first. This page says where to go for what.
 | know which file owns a fact | `00_Brain/SYSTEM/SYSTEM_OF_RECORDS.md` |
 | change what a routine does | edit `00_Brain/SCHEDULES/daily.md` or `weekly.md` |
 | propose a rule change | `00_Brain/SYSTEM/IMPROVEMENTS.md` |
+| see what the owner corrected | `00_Brain/SYSTEM/LESSONS.md` |
+| teach the search a word people use | `00_Brain/SYSTEM/SEARCH_WORDS.md` |
+| hand a long piece of work to a fresh session | `00_Brain/SYSTEM/HANDOFF.md` |
 | read what the brain thought about last week | `00_Brain/SYSTEM/DREAMS/` |
 | search | `scripts/brain ask "<question>"` |
 

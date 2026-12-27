@@ -70,7 +70,7 @@ Search before you grep.
 - `scripts/brain file "<path>"` — what the index knows about one file.
 - `scripts/brain store "<question>"` — the same question against the shared store, if you run one.
 - `scripts/brain status` — counts and the last refresh.
-- `scripts/brain check` — the standing questions that test the search itself.
+- `scripts/brain check` — the standing questions that test the search itself; `--save` and `--gate` compare before and after a change.
 
 The answer is the file on disk: read it and cite its path. For a legal or finance original, open the file itself, not its digest.
 
@@ -85,7 +85,9 @@ Two, and no more without the owner's yes. Each is a file; the scheduler only say
 
 - Every run starts with a preflight of its sources and appends one entry to `00_Brain/SCHEDULES/ROUTINE_LOG.md`.
 - Every checklist item ends as `done`, `nothing` or `not read`.
-- **Self-improvement is part of the daily run, one block per weekday** (`daily.md` Step 3b): Monday apply, Tuesday evaluate, Wednesday enrich, Thursday clean up, Friday audit, Saturday dream, Sunday improve. A block proposes and prepares; only Monday's block applies, and only what carries the owner's written yes.
+- **Self-improvement is part of the daily run, one block per weekday** (`daily.md` Step 3b): Monday apply, Tuesday evaluate, Wednesday enrich, Thursday clean up, Friday audit, Saturday dream, Sunday improve. A block proposes and prepares; only Monday's block applies, and only what carries the owner's written yes. The owner can let three small, reversible kinds of change apply themselves (`self_improvement` in `brain.config.json`; shipped as `propose`, which means off).
+- **Every change to the brain passes the gate:** `scripts/brain check --save` before, `--gate` after. A change that loses an answer is put back.
+- What the owner corrected is kept in `00_Brain/SYSTEM/LESSONS.md`; the accepted rows bind every run.
 - To change what a run does, edit its file. The brain proposes changes in `00_Brain/SYSTEM/IMPROVEMENTS.md`; only what the owner answers with yes is applied.
 
 ## 7. Time tiers
@@ -117,7 +119,9 @@ Purpose, Contents (file / date / what it is / source), Latest update, Gaps and o
 
 Say in your final message which steps you skipped.
 
-## 10. Working with helpers
+## 10. Long sessions and helpers
+
+- One task per session. When it is done, the subject changes or the session has grown long, write a handoff note (`00_Brain/SYSTEM/HANDOFF.md`) and start a fresh one.
 
 - Give each helper a write scope no other has. Shared files (root `TODO.md`, the rule files, `00_Brain/SYSTEM/`, `00_Brain/SCHEDULES/`) belong to the run that started them.
 - Tell each: do the work yourself, start no helpers, return the report as text.

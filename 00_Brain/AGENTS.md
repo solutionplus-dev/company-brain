@@ -26,5 +26,5 @@ Dated deadlines (`DEADLINES.md`), open actions (`OPEN_LOOPS.md`), decisions (`DE
 ## Never
 
 - Never edit or reorder a past routine-log entry, a closed `OP-` row or a `DEC-` number.
-- Never apply an improvement, a new schedule or a register rollover without the owner's yes.
+- Never apply an improvement, a new schedule or a register rollover without the owner's yes (the one exception, `safe` mode, is described in `SCHEDULES/daily.md` Step 3b and is off unless the owner switched it on).
 - Never write "nothing new" for a source that was not read.

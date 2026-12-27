@@ -11,6 +11,8 @@ Every kind of fact has exactly one owning file. Everything else links to it and 
 | What was decided | `00_Brain/DECISIONS.md` | the meeting procedure; the owner |
 | What the brain advises | `00_Brain/RECOMMENDATIONS.md` | daily and weekly runs only |
 | What the brain itself still has to do | `00_Brain/SYSTEM/BRAIN_TODO.md` | the weekday blocks of the daily run |
+| What the owner corrected in the brain's work | `00_Brain/SYSTEM/LESSONS.md` | Tuesday's block adds; the owner accepts |
+| Words people use for a file | `00_Brain/SYSTEM/SEARCH_WORDS.md` | on the owner's yes, or in `safe` mode |
 | Contradictions and decisions nobody may take alone | `00_Brain/OPEN_POINTS.md` | any run adds; weekly run closes on evidence |
 | People and roles | `00_Brain/PEOPLE.md` | any run on evidence |
 | Where each source is read | `00_Brain/SOURCES.md` | the owner |
@@ -25,5 +27,7 @@ Every kind of fact has exactly one owning file. Everything else links to it and 
 | Positioning, ideal customer, voice | `04_Marketing/BASE/` | the owner approves; runs draft |
 | What runs when | `00_Brain/SCHEDULES/*.md` | the owner; the brain proposes |
 | What each run did | `00_Brain/SCHEDULES/ROUTINE_LOG.md` | every run, append only |
+
+The search reads this table: a question that names a fact in the first column brings its owning file up. Keep the first column in the words people use and the path exact.
 
 A digest (`<name>.digest.md`) is a reading aid beside an original. It never owns a fact.

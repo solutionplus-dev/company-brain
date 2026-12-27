@@ -127,6 +127,37 @@ class HybridSearch(unittest.TestCase):
         self.assertNotIn("DEADLINES.md", out)                       # a register's fixed name explains itself
         self.assertTrue((self.root / "05_Operations" / "scan0001.md").exists())
 
+    def test_8_the_file_that_owns_a_fact_comes_first(self):
+        system = self.root / "00_Brain" / "SYSTEM"
+        notes = self.root / "05_Operations"
+        for i in range(8):      # many notes that repeat the words of the question
+            (notes / f"courier_note_{i}.md").write_text("# Courier\n\n" + "parcel courier contacts " * 40, encoding="utf-8")
+        (notes / "LOGISTICS.md").write_text("# Logistics\n\nWho drives what.\n", encoding="utf-8")
+        run([REPO / "tools/index/refresh.py", "--no-embed"], self.root)
+        q = ("parcel", "courier", "contacts")
+        self.assertNotIn("05_Operations/LOGISTICS.md", [r["path"] for r in self.ask(*q)["results"]])
+        table = system / "SYSTEM_OF_RECORDS.md"
+        table.write_text("| Fact | Owning file |\n|---|---|\n| Parcel and courier contacts | `05_Operations/LOGISTICS.md` |\n"
+                         "| Courier contacts of a client | `01_Clients/<slug>/CLIENT.md` |\n"
+                         "| Parcel courier contacts, old | `05_Operations/GONE.md` |\n", encoding="utf-8")
+        try:
+            top = self.ask(*q)["results"][0]
+            self.assertEqual(top["path"], "05_Operations/LOGISTICS.md")
+            self.assertIn("owns the fact", top["why"])
+            other = self.ask("courier", "invoice", "from", "march")["results"]     # one shared word is not enough
+            self.assertFalse(any("owns the fact" in r["why"] for r in other))
+        finally:
+            table.unlink()
+
+    def test_9_the_words_people_use_lead_to_the_file(self):
+        words = self.root / "00_Brain" / "SYSTEM" / "SEARCH_WORDS.md"
+        words.write_text("| Words people use | File |\n|---|---|\n| nag list | `00_Brain/OPEN_LOOPS.md` |\n", encoding="utf-8")
+        try:
+            paths = [r["path"] for r in self.ask("what", "is", "on", "the", "nag", "list", "today")["results"]]
+            self.assertEqual(paths[0], "00_Brain/OPEN_LOOPS.md")
+        finally:
+            words.unlink()
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -8,7 +8,8 @@ It is not a product and there is nothing to install to start: clone it, answer a
 
 - **A structure** for a whole company, with a rule file in every module (`AGENTS.md`), so any agent that opens a folder knows what it owns and what it must never do.
 - **Two routines as files** (`00_Brain/SCHEDULES/`): a daily run with 19 checks and a twelve-question answer sheet, and a weekly run for the week ahead and the finance week. Your scheduler only says "run this file".
-- **A self-improvement loop inside the daily run**, one block per weekday: Monday apply, Tuesday evaluate (the brain scores its own week and its own search), Wednesday enrich, Thursday clean up, Friday audit, Saturday dream, Sunday propose. Nothing changes without a written yes, and next week's score shows whether a change worked.
+- **A self-improvement loop inside the daily run**, one block per weekday: Monday apply, Tuesday evaluate (the brain scores its own week and its own search), Wednesday enrich, Thursday clean up, Friday audit, Saturday dream, Sunday propose. Nothing changes without a written yes, every change must pass a search test or is put back, and next week's score shows whether it worked.
+- **Lessons and handoffs**: what the owner corrects becomes a short, dated rule that every run reads; a one-page note lets a fresh session continue long work.
 - **Registers** with fixed shapes: open loops, deadlines, recurring obligations, decisions, recommendations, open points, people, sources.
 - **Honesty rules**: a source that failed is "not read", never "nothing new"; a figure carries its source and a certainty label; unknown stays unknown.
 - **Legal entities kept apart** by rule and by code, for companies that have more than one.
@@ -62,6 +63,10 @@ It does not replace a bookkeeper, a tax adviser or a lawyer. It keeps the papers
 ## Before you put your own brain on the internet
 
 Don't. Keep your company's brain private: work in a private copy, not in a public fork (a fork of a public repository is public). If you publish anything derived from it, run `python3 scripts/audit_public.py --git --terms <your private list>` first: it fails on names, numbers and addresses you list as private, in the files and in the commit history. Publish as a fresh copy with one new commit, never by switching a privately developed repository to public: pull-request pages, comments and old commits would come along.
+
+## Updating an older copy
+
+`CHANGELOG.md` says what changed and which files to take over. Your registers, logs and records are never part of an update.
 
 ## Documentation
 

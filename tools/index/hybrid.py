@@ -16,6 +16,9 @@ The lists are fused by weighted reciprocal rank. `alpha` is the weight of meanin
   one or two words (a name lookup)                      0.40
   a question in plain words                             0.50
 
+Two short tables the brain keeps about itself lift the file that owns a fact: "Fact | Owning file" in
+00_Brain/SYSTEM/SYSTEM_OF_RECORDS.md and "Words people use | File" in 00_Brain/SYSTEM/SEARCH_WORDS.md.
+
 After fusion: an exact file name stays first; a digest counts for its original; logs of a past month or
 year, history copies and the search's own test files rank below the document that is the home of a fact.
 
@@ -47,6 +50,9 @@ SHARE = {"file": 0.55, "passage": 0.45}
 NAME_WEIGHT = 1.0               # a file named for the topic counts about as much as a first place elsewhere
 NAME_MIN = 0.3                  # below this the name match is only noted, not counted
 BM25_FILES = (2.0, 6.0, 3.0, 1.0, 0.3)   # path, name, purpose, text, entity
+HOME_WEIGHT = 2.0               # the file that owns the fact the question names outranks files that only repeat its words
+HOME_MIN = 0.6                  # share of the question's words that the fact's name must cover
+HOME_TABLES = ("00_Brain/SYSTEM/SYSTEM_OF_RECORDS.md", "00_Brain/SYSTEM/SEARCH_WORDS.md")
 TIER_FACTOR = {"current": 1.0, "month": 0.9, "year": 0.8, "archive": 0.7}
 # Not the home of a fact: copies kept for history, and the files the search is tested with.
 DEMOTE = (("/history/", 0.5), ("/EVALUATIONS/", 0.4), ("eval_queries", 0.4), ("/retired/", 0.6),
@@ -230,6 +236,42 @@ def keyword_names(conn: sqlite3.Connection, an: dict, frag: str, fparams: list, 
     return out[:depth]
 
 
+def home_files(conn: sqlite3.Connection, root: Path, an: dict, frag: str, fparams: list) -> list[dict]:
+    """Files that own the fact the question names, best first, read from HOME_TABLES. A pattern such as
+    `01_Clients/<slug>/STATUS.md` names many files and is left to the other signals."""
+    words = {_stem(w) for t in an["terms"] for w in WORD.findall(t["text"].lower())} - STOP
+    best: dict[str, tuple[float, str]] = {}
+    for table in HOME_TABLES:
+        try:
+            lines = (root / table).read_text(encoding="utf-8").splitlines()
+        except OSError:
+            continue
+        for line in lines:
+            cells = [c.strip() for c in line.strip().strip("|").split("|")] if line.startswith("|") else []
+            if len(cells) < 2:
+                continue
+            for phrase in re.split(r"[;,]", cells[0]):
+                fact = {_stem(w) for w in WORD.findall(phrase.lower())} - STOP
+                both = words & fact
+                declared = table.endswith("SEARCH_WORDS.md") and both == fact and both
+                # a single shared word is enough only when it is the whole question, or was declared
+                if not declared and (not both or (len(both) == 1 and len(words) > 1)):
+                    continue
+                quality = len(both) / len(words)
+                if declared:
+                    quality = max(quality, HOME_MIN)
+                if quality < HOME_MIN:
+                    continue
+                for path in re.findall(r"`([^`]+)`", cells[1]):
+                    if not re.search(r"[<>*]", path) and quality > best.get(path, (0, ""))[0]:
+                        best[path] = (quality, phrase.strip())
+    out = []
+    for path, (quality, fact) in best.items():
+        if conn.execute("SELECT 1 FROM files f WHERE f.path = ?" + frag, [path] + fparams).fetchone():
+            out.append({"path": path, "kw": "home", "quality": round(quality, 3), "fact": fact})
+    return sorted(out, key=lambda h: (-h["quality"], h["path"]))
+
+
 # ---------------------------------------------------------------- signal 2: passages
 
 def vectors_db_for(index_db: Path) -> Path:
@@ -401,6 +443,7 @@ def search(conn: sqlite3.Connection, index_db: Path | None, question: str, limit
 
     kfiles = keyword_files(conn, an, frag, fparams, ext)
     knames = keyword_names(conn, an, frag, fparams)
+    homes = home_files(conn, Path(index_db).resolve().parents[1], an, frag, fparams) if index_db is not None else []
     kpass, pass_note = (None, "no index database")
     if index_db is not None:
         kpass, pass_note = keyword_passages(vectors_db_for(Path(index_db)), an)
@@ -462,6 +505,10 @@ def search(conn: sqlite3.Connection, index_db: Path | None, question: str, limit
             score[p] = score.get(p, 0.0) + NAME_WEIGHT * h["quality"] / (RRF_K + 1)
             ranks.setdefault(p, {})["name"] = (i, h)
 
+    for h in homes:
+        score[h["path"]] = score.get(h["path"], 0.0) + HOME_WEIGHT * h["quality"] / (RRF_K + 1)
+        ranks.setdefault(h["path"], {})["home"] = (1, h)
+
     # catalogue rows for every candidate, with the caller's filters applied
     rows: dict[str, dict] = {r["path"]: dict(r, snippet=None) for r in exact}
     for h in lists["file"]:
@@ -499,6 +546,8 @@ def search(conn: sqlite3.Connection, index_db: Path | None, question: str, limit
             why.append(f"keywords #{i} ({LABEL[h['kw']]})")
         if "name" in rk:
             why.append(f"file name ({rk['name'][1]['quality']:.2f})")
+        if "home" in rk:
+            why.append(f"owns the fact \"{rk['home'][1]['fact']}\"")
         if "passage" in rk:
             i, h = rk["passage"]
             why.append(f"passage #{i} ({LABEL[h['kw']]})")
@@ -515,7 +564,7 @@ def search(conn: sqlite3.Connection, index_db: Path | None, question: str, limit
             return place <= (NEAR_TOP if h["kw"] in holds else NEAR_SOME)
 
         near = sum(1 for name in ("file", "passage", "meaning") if agrees(name))
-        named = "name" in rk and rk["name"][1]["quality"] >= 0.6
+        named = "home" in rk or ("name" in rk and rk["name"][1]["quality"] >= 0.6)
         kw_all = any(name in rk and rk[name][1]["kw"] == "all" and rk[name][0] <= NEAR_TOP
                      for name in ("file", "passage"))
         if p in exact_paths or p in pinned or near == 3 or (named and near >= 1):
