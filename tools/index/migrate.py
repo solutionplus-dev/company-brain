@@ -81,6 +81,8 @@ def tier_of(rel: str, today: date | None = None) -> str:
     folders = rel.split("/")[:-1]
     if "_archive" in folders or "ARCHIVE" in folders:
         return "archive"
+    if rel.startswith("00_Brain/SYSTEM/history/"):     # old versions of rule files never outrank the live ones
+        return "archive"
     for f in folders:
         if MONTH_DIR.fullmatch(f):
             y, m = int(f[:4]), int(f[5:])

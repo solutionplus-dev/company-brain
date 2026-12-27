@@ -1,6 +1,6 @@
 # Daily run — the one schedule that checks everything
 
-**Status:** active · **Cadence:** every day, evening, weekends included · **Version:** 1
+**Status:** active · **Cadence:** every day, evening, weekends included · **Version:** 2
 
 You are the chief of staff of the company named in `brain.config.json`. Rules: the root `AGENTS.md` (binding). You draft; the owner sends, pays and files. Where each source below is read (which mailbox, which connector, which folder) is written in `00_Brain/SOURCES.md`; if a row there is empty, that source is **not read** and you say so.
 
@@ -22,9 +22,10 @@ You are the chief of staff of the company named in `brain.config.json`. Rules: t
 
 ## Step 0 — window, skeleton, preflight (never skip)
 
-1. Read the clock. Read the last entry of `00_Brain/SCHEDULES/ROUTINE_LOG.md`: its end time is the start of today's window. No entry yet: use the last 48 hours.
+1. Read the clock. Read the last **finished** entry of `00_Brain/SCHEDULES/ROUTINE_LOG.md`: its end time is the start of today's window. No entry yet: use the last 48 hours. Then append one line, `<date> <time> started: daily`. A `started` line with no finished entry after it means that run broke off: say so in the final message.
 2. **Write the skeleton first**, so an interrupted run still leaves evidence: create `00_Brain/DAILY/<yyyy>/<yyyy-mm>/<date>.md` with the title, the window, and the empty answer sheet and checklist. Fill it as you go.
-3. **Preflight.** Test each source in `00_Brain/SOURCES.md` with one cheap call and write the result table into the daily log now, and into the routine-log entry at the end.
+3. Read the accepted rules in `00_Brain/SYSTEM/LESSONS.md`; they hold for this run.
+4. **Preflight.** Test each source in `00_Brain/SOURCES.md` with one cheap call and write the result table into the daily log now, and into the routine-log entry at the end.
 
 | Source | Used for |
 |---|---|
@@ -37,7 +38,7 @@ You are the chief of staff of the company named in `brain.config.json`. Rules: t
 | Ticket system, if any | client promises |
 | Shared store, if any | `python3 tools/index/supabase_sync.py --verify` (counts only) |
 
-A source that fails is **not read**. Say so in the answer sheet, the daily log, the routine log and the final message, with the exact error and what the owner must do. Never write "nothing new" or "no" for a question whose source was not read.
+A source that fails is **not read**. Say so in the answer sheet, the daily log, the routine log and the final message, with the exact error and what the owner must do. Never write "nothing new" or "no" for a question whose source was not read. Write how long as a date (`not read since 2030-01-12`), never as a counter: a counter that one run forgets to raise is wrong from then on.
 
 ## Step 1 — gather
 
@@ -60,7 +61,7 @@ Every item ends with one state: **done** (what was found and where it was filed)
 8. **Invoices paid.** Match each incoming payment to an open invoice. Proved by a bank message: add the journal line with certainty `proof`. Not proved: leave it and say what is missing. A payment that matches nothing is `unknown` and goes to the owner.
 9. **Invoices open, overdue or still in draft, and invoices to raise now** (a milestone reached, a month ended, a client accepted). Per entity: number, client, amount, due date, days overdue.
 10. **What we have to pay in the next 14 days**, per entity.
-11. **New bank files or statements**: file them and note how far each now reaches.
+11. **New bank files or statements**: file them and note how far each now reaches. Compare totals and balances by **booking date**; the card or message date can lie in another month.
 
 **Meetings and calendar**
 12. **Notetaker meetings in the window.** File each company meeting: a folder under `02_Meetings/<yyyy>/`, `notes.md` (summary, decisions, actions, money signals, open questions), a row in `registry.json`. Meetings that are not company business get no content.
@@ -69,7 +70,7 @@ Every item ends with one state: **done** (what was found and where it was filed)
 
 **Deadlines and promises**
 15. **Deadlines in the next 14 days**, ranked by what a miss costs: `00_Brain/DEADLINES.md`, `finance/OBLIGATIONS.md`. Each marked CONFIRMED or NEEDS VERIFICATION. `scripts/brain records kind=deadline` lists what the index holds.
-16. **Promises to clients due in the next seven days** (each `STATUS.md`, `01_Clients/WATCHLIST.md`): on track, at risk or late.
+16. **Promises to clients due in the next seven days** (each `STATUS.md`, `01_Clients/WATCHLIST.md`): on track, at risk or late. For a promise about software, read the released state, not the working copy: `git fetch`, then `git show origin/main:<file>`.
 
 **Files and index** (item 17 during the run; items 18 and 19 after Step 3)
 17. **New files.** `00_Brain/INBOX/` and the downloads folder (new since the window start): identify, copy to the right place (never move out of downloads), MANIFEST row, digest. Name it so the name explains it (`AGENTS.md`, "A name must explain the file"): a raw original is renamed in the brain only when the better name is at least 90 % certain; otherwise it keeps its name and the suggestion goes into the MANIFEST row and the digest. Private material is not opened and not filed.
@@ -96,7 +97,7 @@ Every item ends with one state: **done** (what was found and where it was filed)
 | l | Which sources were not read? | |
 
 2. The daily log: answer sheet, preflight table, the 19 items with state and findings, one "Money — <CODE>" section per legal entity (never one mixed table), "Needs the owner", "Not read today".
-3. Root `TODO.md`: the owner's page for tomorrow. At most seven actions, the costliest first, each with the reason, the date and the file. Then "Waiting on others". Then up to five recommendations. **Before rewriting the page, copy every answer the owner wrote on it** (`yes`, `no`, a correction, under "The brain suggests" or beside an action) to the "Answer" column of its proposal in `00_Brain/SYSTEM/IMPROVEMENTS.md`, or to the register line it belongs to. An answer is never lost to a rewrite.
+3. Root `TODO.md`: the owner's page for tomorrow. At most seven actions, the costliest first, each with the reason, the date and the file. A source not read for three days or more is one of the first three, with the one step that reconnects it. Then "Waiting on others". Then up to five recommendations. **Before rewriting the page, copy every answer the owner wrote on it** (`yes`, `no`, a correction, under "The brain suggests" or beside an action) to the "Answer" column of its proposal in `00_Brain/SYSTEM/IMPROVEMENTS.md`, or to the register line it belongs to. The short form `all yes`, `all yes except 3, 5` or `all no` answers every numbered proposal on that page and no other: write the answer on each line. An answer is never lost to a rewrite.
 4. Registers: `OPEN_LOOPS.md`, `EMAIL_BACKLOG.md`, `DEADLINES.md` (add what is new; tick only what evidence closes); client `STATUS.md` where touched; `finance/OBLIGATIONS.md` when a recurring obligation changed. A contradiction you cannot settle from evidence becomes a new numbered row in `00_Brain/OPEN_POINTS.md`.
 5. Up to five recommendations with evidence in `00_Brain/RECOMMENDATIONS.md`. None is a valid result.
 6. Run items 18 and 19.
@@ -109,7 +110,7 @@ How every block runs:
 1. Look up today's weekday and do that one block after Step 3. About 15 minutes; Thursday in the first week of a month and Friday may take 30.
 2. Start from the brain's own to-do list, `00_Brain/SYSTEM/BRAIN_TODO.md`: take the open items of today's kind first, then the block's checklist below. Tick an item only with the date and the file that proves it. Write there what the block could not finish, so nothing depends on anyone remembering it.
 3. Write the result into the daily log under "The brain worked on itself" and into the routine-log entry (`block: <name> — done / partly (what is left) / not run (why)`). A block that does not end `done` is caught up by Monday's weekly run.
-4. A block proposes and prepares. It never changes a rule, a schedule or a live register by itself, and it never deletes. Only Monday's block applies, and only what carries the owner's written yes.
+4. A block proposes and prepares. It never changes a rule, a schedule or a live register by itself, and it never deletes. Only Monday's block applies, and only what carries the owner's written yes. The one exception is the owner's to switch on: with `"self_improvement": "safe"` in `brain.config.json`, Monday may also apply these three kinds without asking, each through the gate below: a row in `00_Brain/SYSTEM/SEARCH_WORDS.md`; a dead link in a note the brain wrote, when exactly one file is the target; an accepted lesson marked expired after 90 days without use. Rules, routines, registers, money, client files, accounts and anything sent or deleted always need the yes. The shipped setting is `propose`: nothing without a yes.
 5. Records never move; logs and reports are tiered; registers roll over. Every move is `mv -n` and written to a move list in `00_Brain/SYSTEM/moves/`.
 
 | Day | Block | Kind in the to-do list | It is done when |
@@ -124,6 +125,7 @@ How every block runs:
 
 **Monday — Apply** (in the evening run; the morning's weekly run has already caught up last week's blocks).
 - [ ] Read the "Answer" column of `00_Brain/SYSTEM/IMPROVEMENTS.md` (Step 3 copies the owner's answers there from `TODO.md` before every rewrite) for `yes`, `no` or a correction.
+- [ ] **The gate, around every change:** `scripts/brain check --save`; note the old wording; make one change; `python3 tools/index/refresh.py`; `scripts/brain check --gate`. If the gate fails, put the old wording back, refresh, and write `rolled back` with the lost question under "Applied". One change at a time, or nobody knows which one did it.
 - [ ] Apply each `yes` exactly as written (edit the routine file, the rule file or the register it names); write one line under "Applied" with the date and why. Move each `no` to "Declined" with the owner's reason.
 - [ ] A proposed routine into which the owner wrote `active` moves from `SCHEDULES/proposed/` up one level and gets its row in `SCHEDULES/README.md`; the owner then schedules it. A switched-off one moves to `retired/` with the reason.
 - [ ] No answer for two weeks: ask once more on tomorrow's page, then park the proposal under "Waiting".
@@ -131,8 +133,8 @@ How every block runs:
 **Tuesday — Evaluate.**
 - [ ] Sources: from the last seven routine-log entries, a table of each source with the days it was read and not read. Three or more days not read is a finding.
 - [ ] Answer sheet: how often each of the twelve questions was "Not read"; checklist items that were "nothing" on all seven days (four weeks in a row: propose to drop, merge or look somewhere else).
-- [ ] Corrections: every place the owner corrected the brain this week (the owner's edits to `TODO.md` and the registers, the owner's words in a session, a declined recommendation). Each is a finding with what the brain should have done.
-- [ ] Search: `scripts/brain check` (the standing questions in `00_Brain/SYSTEM/EVALUATIONS/QUESTIONS.md`). Record the score; add a question for anything the owner had to look up by hand.
+- [ ] Corrections: every place the owner corrected the brain this week (the owner's edits to `TODO.md` and the registers, the owner's words in a session, a declined recommendation). Each is a finding with what the brain should have done, and a row in `00_Brain/SYSTEM/LESSONS.md` (a second time: the row is proposed on Sunday).
+- [ ] Search: `scripts/brain check` (the standing questions in `00_Brain/SYSTEM/EVALUATIONS/QUESTIONS.md`). Record the score; add a question for anything the owner had to look up by hand. A miss because the owner's words are not the file's words is a proposed row for `SEARCH_WORDS.md`; never copy the whole question there, that only teaches the test.
 - [ ] Money: journal lines without a document and payments still `unknown`, counted per legal entity (never one total).
 - [ ] Write `00_Brain/SYSTEM/EVALUATIONS/<yyyy>-W<ww>.md`: the score line (sources read %, questions answered %, search x of y, corrections n), the change against last week, the three worst findings.
 
@@ -169,7 +171,7 @@ How every block runs:
 **Sunday — Improve.**
 - [ ] Turn Tuesday's three worst findings, Friday's audit findings and Saturday's Rules and Routines entries into **at most five** proposals in `00_Brain/SYSTEM/IMPROVEMENTS.md`: the evidence, the exact change (the file and the new wording), what it costs, how next Tuesday's evaluation will show whether it worked. Typical sources: a source "not read" on three or more days (what to reconnect or replace); a checklist item that was "nothing" for four weeks; something the owner had to ask for by hand that an item should have caught; a rule that two runs applied differently.
 - [ ] Check last week's applied changes against this week's evaluation: did the number move? Write one line per change under "Applied": worked, no effect, or made it worse (then propose the way back).
-- [ ] Put the three strongest dream entries and the proposals on Monday's `TODO.md` under "The brain suggests", each answerable with `yes`, `no` or a correction.
+- [ ] Put the three strongest dream entries and the proposals on Monday's `TODO.md` under "The brain suggests", numbered, with the line "Answer each with yes, no or a correction, or write `all yes except …`".
 
 ## Step 4 — the other brains' daily routines
 

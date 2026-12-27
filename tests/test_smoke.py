@@ -93,6 +93,34 @@ class ExampleBrain(unittest.TestCase):
         out = run([REPO / "scripts/brain", "check"], self.root).stdout
         self.assertIn("5 of 5 standing questions", out)
 
+    def test_the_gate_notices_a_lost_answer(self):
+        brain, questions = REPO / "scripts/brain", self.root / "00_Brain/SYSTEM/EVALUATIONS/QUESTIONS.md"
+        baseline = self.root / ".index" / "check_baseline.json"
+        self.assertEqual(run([brain, "check", "--gate"], self.root, check=False).returncode, 2)      # no baseline yet
+        run([brain, "check", "--save"], self.root)
+        self.assertIn("gate passed", run([brain, "check", "--gate"], self.root).stdout)
+        text = questions.read_text(encoding="utf-8")
+        try:
+            questions.write_text(text.replace("| finance/OBLIGATIONS.md |", "| no/such/file.md |"), encoding="utf-8")
+            broken = run([brain, "check", "--gate"], self.root, check=False)
+            self.assertEqual(broken.returncode, 1)
+            self.assertIn("recurring obligations", broken.stdout.split("GATE FAILED")[1])
+            questions.write_text("\n".join(l for l in text.splitlines() if "recurring" not in l), encoding="utf-8")
+            self.assertEqual(run([brain, "check", "--gate"], self.root, check=False).returncode, 1)  # an easier test does not pass
+        finally:
+            questions.write_text(text, encoding="utf-8")
+            baseline.unlink()
+
+    def test_old_rule_files_are_archive(self):
+        sys.path.insert(0, str(REPO / "tools" / "index"))
+        import migrate
+        self.assertEqual(migrate.tier_of("00_Brain/SYSTEM/history/AGENTS_v1.md"), "archive")
+        self.assertEqual(migrate.tier_of("00_Brain/SYSTEM/IMPROVEMENTS.md"), "current")
+
+    def test_nothing_applies_itself_as_shipped(self):
+        cfg = json.loads((REPO / "brain.config.json").read_text(encoding="utf-8"))
+        self.assertEqual(cfg["self_improvement"], "propose")
+
     def test_size_check_runs(self):
         run([REPO / "tools/vault_health/size_check.py", "--md", "--no-state"], self.root)
 

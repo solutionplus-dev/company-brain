@@ -18,7 +18,7 @@ PDFs, scans and office files are found through the `.digest.md` an agent writes 
 
 ## How a search is put together
 
-One model of "similar text" is not enough for a company's files. Ask for an invoice number, a decision id or a paragraph of a contract and a search by meaning brings back documents that talk about similar things, not the one that holds the number. Keywords alone miss the paraphrase and the other language. So `scripts/brain ask` reads four ranked lists and fuses them (`tools/index/hybrid.py`):
+One model of "similar text" is not enough for a company's files. Ask for an invoice number, a decision id or a paragraph of a contract and a search by meaning brings back documents that talk about similar things, not the one that holds the number. Keywords alone miss the paraphrase and the other language. So `scripts/brain ask` reads four ranked lists and two small tables and fuses them (`tools/index/hybrid.py`):
 
 | List | What it is good at |
 |---|---|
@@ -26,6 +26,7 @@ One model of "similar text" is not enough for a company's files. Ask for an invo
 | keywords in the file name | the home document of a topic: `DEADLINES.md` for a question about deadlines |
 | keywords in the passages (the whole text, cut into pieces; present once embeddings are set up) | a number or a code deep inside a long document |
 | meaning (optional, below) | paraphrase, the other language |
+| the owner tables: `SYSTEM_OF_RECORDS.md` (fact, owning file) and `SEARCH_WORDS.md` (words people use, file) | the register that owns a fact, when many documents repeat its words |
 
 - **The balance is chosen from the question.** `alpha` is the weight of meaning against keywords (0 = keywords only, 1 = meaning only): 0.25 when the question holds a number, a code or a "quoted phrase", 0.40 for one or two words, 0.50 for a question in plain words. `--alpha 0.7` overrides it. There is no single right value: a register of codes wants keywords, a folder of meeting notes wants meaning, and a company has both.
 - **Exact text wins.** A file that holds every number, code and quoted phrase of the question ranks above anything that merely reads alike, and the model is not even started. Small words of a question ("which", "the", "der", "wie") are dropped; plurals match by prefix.
@@ -49,6 +50,17 @@ scripts/brain find "which deadlines are coming up" --json --top 3 --budget 3000
 ```
 
 `--budget` caps the passage text in characters (6,000, shared between the files) and `--top` the number of files (5). A passage is placed by exact match or by a line that occurs once in the file; when it cannot be placed the result says so instead of giving a wrong range. Passages come from the passage store, so they are redacted the way the embedder stored them; a hit outside that store carries its short snippet. The agent answers from those lines, cites the path, and opens a whole file only when the passage does not answer.
+
+### The owner tables, measured
+
+Version 1.1 added the owner tables. On the brain this template was drawn from, which had grown since the numbers further down were taken:
+
+| Test | Before | After |
+|---|---|---|
+| 15 standing questions, expected file in the first five | 12 | 15 |
+| 12 fresh questions, not used for tuning | 7 | 7 |
+
+Read it soberly: the strength of the signal was chosen on the standing questions, and two of the three gains needed a row in `SEARCH_WORDS.md`. The fresh questions show that nothing got worse, not that the search got better in general. The tables help where somebody keeps them; `scripts/brain check --gate` tells you when a change costs an answer.
 
 What changed when the brain this template was drawn from moved from "every word must match, in the first part of each file, fused with meaning" to the above (its own numbers, about 5,800 files; `scripts/brain check` gives you yours):
 

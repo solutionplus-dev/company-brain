@@ -268,7 +268,7 @@ sequenceDiagram
 
 ## 9. The week the brain spends on itself
 
-One block a day inside the daily run, about fifteen minutes each. A block proposes and prepares. Only Monday applies, and only what carries a written yes.
+One block a day inside the daily run, about fifteen minutes each. A block proposes and prepares. Only Monday applies, and only what carries a written yes (or, if the owner switched on `safe` mode, three small reversible kinds of change). Every change passes the search gate or is put back.
 
 ```mermaid
 flowchart LR
@@ -279,7 +279,9 @@ flowchart LR
   SAT --> SUN["Sunday<br/>Improve<br/>at most five proposals"]
   SUN --> OWN{{"Owner answers<br/>yes, no or a correction"}}
   OWN --> MON["Monday<br/>Apply<br/>only what carries a yes"]
-  MON --> TUE
+  MON --> GATE{"Search gate:<br/>is every answer still found?"}
+  GATE -- "yes" --> TUE
+  GATE -- "no, put it back" --> TUE
 
   TUE -. "writes" .-> E[("EVALUATIONS/yyyy-Www.md")]
   FRI -. "writes" .-> A[("AUDITS/yyyy/yyyy-mm/")]
@@ -297,6 +299,8 @@ flowchart LR
 stateDiagram-v2
   [*] --> Proposed: Sunday writes it with evidence and the exact change
   Proposed --> Applied: the owner writes yes, Monday applies it
+  Applied --> RolledBack: the search gate lost an answer
+  RolledBack --> [*]
   Proposed --> Declined: the owner writes no, with the reason
   Proposed --> Proposed: the owner writes a correction
   Proposed --> AskedAgain: no answer for two weeks, asked once more

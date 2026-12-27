@@ -1,6 +1,6 @@
 # Weekly run — week ahead, finance week, catch-up of the weekday blocks
 
-**Status:** active · **Cadence:** Monday morning · **Version:** 2
+**Status:** active · **Cadence:** Monday morning · **Version:** 3
 
 Rules: the root `AGENTS.md` (binding) and `00_Brain/SYSTEM/TIME_TIERS.md`. Read the last seven daily entries of `00_Brain/SCHEDULES/ROUTINE_LOG.md` first.
 
@@ -20,7 +20,7 @@ This run tells the owner what the week demands, closes the finance week and make
 
 ## Step 0 — skeleton and preflight
 
-Create `00_Brain/WEEKLY/<yyyy>/<yyyy-mm>/<yyyy>-W<ww>.md` (the month that holds the week's Thursday) with the headings of parts A to E. Run the same preflight as the daily run and write the table into the file.
+Append `<date> <time> started: weekly` to the routine log and read `00_Brain/SYSTEM/LESSONS.md`. Create `00_Brain/WEEKLY/<yyyy>/<yyyy-mm>/<yyyy>-W<ww>.md` (the month that holds the week's Thursday) with the headings of parts A to E. Run the same preflight as the daily run and write the table into the file.
 
 ## Part A — the week and the month ahead (the owner reads this first)
 
